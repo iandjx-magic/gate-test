@@ -1,0 +1,117 @@
+{
+  "_comment": "PolinRider exposure catalog for bumblebee v0.1. v0.1 matches by exact (ecosystem, normalized_name, version), so each malicious package entry must enumerate its known versions. The list below covers common initial version numbers used by malicious npm packages. For more reliable name-based detection regardless of version, use polinrider-team-scan.sh OR `bumblebee scan` without --findings-only and grep the output for these package names. Update from #security-engineering as specific malicious versions are confirmed.",
+  "_comment_ioc_strings": "ioc_strings (schema 0.2.0+) is the source of truth for the workspace-check string scan. Each entry: id, pattern, match ('literal' grep -F | 'regex' grep -E), severity, source. magic-dev-check.sh falls back to built-in defaults (and WARNs) if this key is absent. Unknown keys are ignored by bumblebee v0.1.",
+  "schema_version": "0.2.0",
+  "catalog_id": "polinrider-2026-05-25",
+  "ioc_strings": [
+    {
+      "id": "polinrider-marker-1e42",
+      "pattern": "_$_1e42",
+      "match": "literal",
+      "severity": "critical",
+      "source": "PolinRider incident response, 2026-05-25"
+    },
+    {
+      "id": "polinrider-global-bang",
+      "pattern": "global['!']",
+      "match": "literal",
+      "severity": "critical",
+      "source": "PolinRider incident response, 2026-05-25"
+    },
+    {
+      "id": "polinrider-tgw-2509",
+      "pattern": "Tgw(2509)",
+      "match": "literal",
+      "severity": "critical",
+      "source": "PolinRider incident response, 2026-05-25"
+    },
+    {
+      "id": "tasksjacker-temp-auto-push",
+      "pattern": "temp_auto_push.bat",
+      "match": "literal",
+      "severity": "critical",
+      "source": "PolinRider/TasksJacker incident response, 2026-05-25"
+    },
+    {
+      "id": "tasksjacker-temp-interactive-push",
+      "pattern": "temp_interactive_push.bat",
+      "match": "literal",
+      "severity": "critical",
+      "source": "PolinRider/TasksJacker incident response, 2026-05-25"
+    }
+  ],
+  "entries": [
+    {
+      "id": "polinrider-npm-tailwindcss-style-animate",
+      "name": "PolinRider — tailwindcss-style-animate (malicious npm package)",
+      "ecosystem": "npm",
+      "package": "tailwindcss-style-animate",
+      "versions": ["1.0.0", "1.0.1", "1.0.2", "0.0.1", "0.0.2", "0.0.3", "0.1.0", "0.1.1"],
+      "severity": "critical",
+      "source": "PolinRider incident response, 2026-05-25"
+    },
+    {
+      "id": "polinrider-npm-tailwind-mainanimation",
+      "name": "PolinRider — tailwind-mainanimation (malicious npm package)",
+      "ecosystem": "npm",
+      "package": "tailwind-mainanimation",
+      "versions": ["1.0.0", "1.0.1", "1.0.2", "0.0.1", "0.0.2", "0.0.3", "0.1.0", "0.1.1"],
+      "severity": "critical",
+      "source": "PolinRider incident response, 2026-05-25"
+    },
+    {
+      "id": "polinrider-npm-tailwind-autoanimation",
+      "name": "PolinRider — tailwind-autoanimation (malicious npm package)",
+      "ecosystem": "npm",
+      "package": "tailwind-autoanimation",
+      "versions": ["1.0.0", "1.0.1", "1.0.2", "0.0.1", "0.0.2", "0.0.3", "0.1.0", "0.1.1"],
+      "severity": "critical",
+      "source": "PolinRider incident response, 2026-05-25"
+    },
+    {
+      "id": "polinrider-npm-tailwind-animationbased",
+      "name": "PolinRider — tailwind-animationbased (malicious npm package)",
+      "ecosystem": "npm",
+      "package": "tailwind-animationbased",
+      "versions": ["1.0.0", "1.0.1", "1.0.2", "0.0.1", "0.0.2", "0.0.3", "0.1.0", "0.1.1"],
+      "severity": "critical",
+      "source": "PolinRider incident response, 2026-05-25"
+    },
+    {
+      "id": "polinrider-npm-tailwindcss-typography-style",
+      "name": "PolinRider — tailwindcss-typography-style (malicious npm package)",
+      "ecosystem": "npm",
+      "package": "tailwindcss-typography-style",
+      "versions": ["1.0.0", "1.0.1", "1.0.2", "0.0.1", "0.0.2", "0.0.3", "0.1.0", "0.1.1"],
+      "severity": "critical",
+      "source": "PolinRider incident response, 2026-05-25"
+    },
+    {
+      "id": "polinrider-npm-tailwindcss-style-modify",
+      "name": "PolinRider — tailwindcss-style-modify (malicious npm package)",
+      "ecosystem": "npm",
+      "package": "tailwindcss-style-modify",
+      "versions": ["1.0.0", "1.0.1", "1.0.2", "0.0.1", "0.0.2", "0.0.3", "0.1.0", "0.1.1"],
+      "severity": "critical",
+      "source": "PolinRider incident response, 2026-05-25"
+    },
+    {
+      "id": "polinrider-npm-tailwindcss-animate-style",
+      "name": "PolinRider — tailwindcss-animate-style (malicious npm package)",
+      "ecosystem": "npm",
+      "package": "tailwindcss-animate-style",
+      "versions": ["1.0.0", "1.0.1", "1.0.2", "0.0.1", "0.0.2", "0.0.3", "0.1.0", "0.1.1"],
+      "severity": "critical",
+      "source": "PolinRider incident response, 2026-05-25"
+    },
+    {
+      "id": "tasksjacker-nrwl-angular-console-18.95.0",
+      "name": "TasksJacker — compromised Nx Console extension",
+      "ecosystem": "editor-extension",
+      "package": "nrwl.angular-console",
+      "versions": ["18.95.0"],
+      "severity": "critical",
+      "source": "PolinRider/TasksJacker incident response, 2026-05-25"
+    }
+  ]
+}

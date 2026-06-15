@@ -1,0 +1,24 @@
+# Place at .github/dependabot.yml
+# - Keeps GitHub Actions pinned-SHAs and npm deps updated via REVIEWED PRs.
+# - "cooldown" enforces a minimum release age so freshly published (and likely malicious)
+#   versions are not pulled in immediately — the single highest-leverage defense against
+#   Shai-Hulud / Miasma-style campaigns, which rely on a short publish-to-detection window.
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 7
+
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 10
+    cooldown:
+      # All semver levels at 7 days — Miasma/Shai-Hulud targets patch releases too.
+      semver-major-days: 7
+      semver-minor-days: 7
+      semver-patch-days: 7

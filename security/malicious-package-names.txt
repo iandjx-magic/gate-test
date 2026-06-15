@@ -1,0 +1,19 @@
+# Place at security/malicious-package-names.txt
+# One package NAME per line. These are FULLY MALICIOUS packages (typosquats / attacker-published)
+# where EVERY version is bad — blocked regardless of version. Lines starting with # and blank
+# lines are ignored. For compromised *real* packages where only some versions are bad, use
+# malicious-packages.txt (name@version) instead.
+
+# --- PolinRider (Magic IR, 2026-05-25) — tailwind typosquats ---
+# Source: polinrider-exposure-catalog.json
+tailwindcss-style-animate
+tailwind-mainanimation
+tailwind-autoanimation
+tailwind-animationbased
+tailwindcss-typography-style
+tailwindcss-style-modify
+tailwindcss-animate-style
+
+# NOTE: PolinRider/TasksJacker also compromised the editor extension `nrwl.angular-console@18.95.0`.
+# That is a VS Code extension, NOT an npm dependency, so it will not appear in node_modules and
+# this gate cannot catch it. Cover it via your endpoint/editor-extension scan instead.

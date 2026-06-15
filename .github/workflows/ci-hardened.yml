@@ -1,0 +1,121 @@
+# Supply-chain gate — pre-merge tripwire for Vercel-deployed npm apps.
+# Blocks poisoned dependencies (Shai-Hulud/Miasma, PolinRider, etc.) before merge, so they
+# never reach the Vercel build. Vercel-side controls: vercel.json + docs/vercel-hardening-notes.md.
+# Full rationale + setup: docs/ci-hardened-summary.md.
+
+name: Supply-chain gate
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FETCH_REMOTE_INTEL: "false"        # vendored security/threat_intel/ is the source of truth
+  BUMBLEBEE_REPO: perplexityai/bumblebee
+  BUMBLEBEE_REF: main                # if fetching, pin to a reviewed commit SHA
+  BUMBLEBEE_DIR: threat_intel
+
+jobs:
+  dependency-gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5  # v4
+        with: { persist-credentials: false }
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020  # v4
+        with: { node-version: '20', cache: 'npm' }
+
+      # #1 control: never run install-time scripts.
+      - name: Install deps (no scripts, locked)
+        run: |
+          echo "ignore-scripts=true" >> .npmrc
+          npm ci --ignore-scripts
+
+      - name: Verify signatures & provenance
+        run: npm audit signatures
+
+      # Merge vendored bumblebee catalogs (+ optional remote feed) + local lists into match-sets.
+      - name: Assemble threat intel
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          OUT="$RUNNER_TEMP/ti"; mkdir -p "$OUT/cat"
+          : > "$OUT/ioc-regex.txt"; : > "$OUT/ioc-literal.txt"
+          : > "$OUT/block-nameversion.txt"; : > "$OUT/block-names.txt"
+          # local plain-text lists
+          [ -f security/ioc-strings.txt ]             && grep -vE '^\s*(#|$)' security/ioc-strings.txt             >> "$OUT/ioc-regex.txt" || true
+          [ -f security/malicious-packages.txt ]      && grep -vE '^\s*(#|$)' security/malicious-packages.txt      >> "$OUT/block-nameversion.txt" || true
+          [ -f security/malicious-package-names.txt ] && grep -vE '^\s*(#|$)' security/malicious-package-names.txt >> "$OUT/block-names.txt" || true
+          # optional live feed (off by default, fail-soft)
+          if [ "$FETCH_REMOTE_INTEL" = "true" ]; then
+            API="https://api.github.com/repos/${BUMBLEBEE_REPO}/contents/${BUMBLEBEE_DIR}?ref=${BUMBLEBEE_REF}"
+            curl -fsSL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "$API" -o "$OUT/list.json" \
+              && jq -r '.[]|select(.name|endswith(".json")).download_url' "$OUT/list.json" \
+                 | while read -r u; do [ -n "$u" ] && curl -fsSL "$u" -o "$OUT/cat/$(basename "$u")" || true; done \
+              || echo "::warning::bumblebee feed unreachable — using vendored/local intel only."
+          fi
+          # normalize bumblebee catalogs (vendored + fetched); npm entries only
+          for f in security/threat_intel/*.json "$OUT"/cat/*.json; do
+            [ -f "$f" ] || continue
+            jq -r '(.ioc_strings//[])[]|select(.match=="regex").pattern'  "$f" 2>/dev/null >> "$OUT/ioc-regex.txt"   || true
+            jq -r '(.ioc_strings//[])[]|select(.match!="regex").pattern'  "$f" 2>/dev/null >> "$OUT/ioc-literal.txt" || true
+            jq -r '(.entries//[])[]|select(.ecosystem=="npm")|.package as $p|(.versions[]?|"\($p)@\(.)")' "$f" 2>/dev/null >> "$OUT/block-nameversion.txt" || true
+          done
+          for x in ioc-regex ioc-literal block-nameversion block-names; do
+            sort -u "$OUT/$x.txt" | grep -vE '^\s*$' > "$OUT/$x.d" || true; mv "$OUT/$x.d" "$OUT/$x.txt"
+          done
+          echo "TI_DIR=$OUT" >> "$GITHUB_ENV"
+
+      # binding.gyp (stealth install hook) + campaign marker strings from merged intel.
+      - name: Detect install hooks & IOC strings
+        run: |
+          set -euo pipefail
+          find node_modules -name binding.gyp -not -path '*/node_modules/.cache/*' -print \
+            | grep -q . && echo "::warning::binding.gyp present in deps — review against allow-list." || true
+          fail=0
+          [ -s "$TI_DIR/ioc-regex.txt" ]   && grep -RInaE -f "$TI_DIR/ioc-regex.txt"   node_modules 2>/dev/null && { echo "::error::IOC marker (regex) found.";   fail=1; } || true
+          [ -s "$TI_DIR/ioc-literal.txt" ] && grep -RInaF -f "$TI_DIR/ioc-literal.txt" node_modules 2>/dev/null && { echo "::error::IOC marker (literal) found."; fail=1; } || true
+          exit $fail
+
+      - name: OSV scan
+        uses: google/osv-scanner-action/osv-scanner-action@9a498708959aeaef5ef730655706c5a1df1edbc2  # v2.3.8
+        with:
+          scan-args: |-
+            --lockfile=package-lock.json
+            --fail-on-vuln
+
+      - name: Dependency review
+        if: github.event_name == 'pull_request'
+        uses: actions/dependency-review-action@bc41886e18ea39df68b1b1245f4184881938e050  # v4.7.2
+        with:
+          fail-on-severity: high
+
+      # Match installed tree vs merged blocklists: exact name@version + name-only (any version).
+      - name: IOC blocklist gate
+        run: |
+          set -euo pipefail
+          npm ls --all --json 2>/dev/null \
+            | node -e 'const d=JSON.parse(require("fs").readFileSync(0,"utf8"));const o=new Set();(function w(x){if(!x)return;for(const[n,v]of Object.entries(x)){if(v.version)o.add(n+"@"+v.version);w(v.dependencies);}})(d.dependencies);process.stdout.write([...o].join("\n"));' > installed.txt
+          [ -s installed.txt ] || { echo "::error::npm ls produced no output — blocklist check aborted"; exit 1; }
+          sed 's/@[^@]*$//' installed.txt | sort -u > installed-names.txt
+          fail=0
+          if [ -s "$TI_DIR/block-nameversion.txt" ]; then
+            h=$(grep -Fxf "$TI_DIR/block-nameversion.txt" installed.txt || true)
+            [ -n "$h" ] && { echo "::error::Malicious package VERSIONS present:"; echo "$h"; fail=1; }
+          fi
+          if [ -s "$TI_DIR/block-names.txt" ]; then
+            n=$(grep -Fxf "$TI_DIR/block-names.txt" installed-names.txt || true)
+            [ -n "$n" ] && { echo "::error::Fully-malicious packages present (ANY version):"; echo "$n"; fail=1; }
+          fi
+          [ "$fail" = "0" ] && echo "No blocklisted packages found."
+          exit $fail

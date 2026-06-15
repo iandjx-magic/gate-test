@@ -1,0 +1,17 @@
+# Place at security/ioc-strings.txt
+# One REGEX per line (the gate greps node_modules with `grep -E`). Marker strings injected
+# by known supply-chain campaigns into compromised package code. Lines starting with #
+# and blank lines are ignored. Escape regex metacharacters for literal matches.
+# Add new campaigns as advisories land.
+
+# --- Miasma / Shai-Hulud variant (OX Security, Jun 2026) ---
+Miasma\s*[-:–]\s*The Spreading Blight
+firedalazer
+
+# --- PolinRider / TasksJacker (Magic IR, 2026-05-25) ---
+# Source: polinrider-exposure-catalog.json (literal patterns, regex-escaped here)
+_\$_1e42
+global\['!'\]
+Tgw\(2509\)
+temp_auto_push\.bat
+temp_interactive_push\.bat
