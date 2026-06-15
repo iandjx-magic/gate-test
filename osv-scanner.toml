@@ -1,7 +1,7 @@
-[[IgnoreVulns]]
+[[IgnoredVulns]]
 id = "GHSA-qx2v-qp2m-jg93"
 reason = "postcss@8.4.31 is bundled internally by next@16.2.9 and cannot be upgraded independently. Accepted until Next.js ships postcss 8.5.10+ in a stable release."
 
-[[IgnoreVulns]]
+[[IgnoredVulns]]
 id = "GHSA-92pp-h63x-v22m"
-reason = "@hono/node-server is a dev-only transitive dep of prisma via @prisma/dev. It is not included in the production runtime bundle. Accepted until Prisma ships a stable release with @prisma/dev 0.24.9+."
+reason = "@hono/node-server is a dev-only transitive dep of prisma via @prisma/dev. Not included in the production runtime bundle. Accepted until Prisma ships @prisma/dev 0.24.9+."
